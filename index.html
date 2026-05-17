@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Code Terminal · Totally Wild</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@300;400;500&display=swap" />
+  <style>
+    :root {
+      --bg-page:   #FFFFFF;
+      --fg:        #0F0F0F;
+      --fg-dim:    #6B6B6B;
+      --panel-bg:     rgba(255, 255, 255, 0.85);
+      --panel-border: #E2E2E2;
+
+      /* Terminal surface tokens (mirror tokens.css from the landing site) */
+      --term-bg:        #F7F7F7;       /* code bg, day */
+      --term-chrome:    #F0F0F0;       /* window chrome bar */
+      --term-border:    #E2E2E2;
+      --term-fg:        #0F0F0F;
+      --term-dim:       #8A8A8A;       /* muted lines, prompts */
+      --term-accent:    #6E5CCC;       /* iris — commands / highlights */
+      --term-success:   #16A34A;
+      --term-error:     #DC2626;
+      --term-shadow:    0 1px 0 rgba(0, 0, 0, 0.04) inset, 0 20px 60px -20px rgba(110, 92, 204, 0.25), 0 8px 24px -12px rgba(0, 0, 0, 0.15);
+    }
+    body.night {
+      --bg-page:   #0F0F0F;
+      --fg:        #FFFFFF;
+      --fg-dim:    #C4C4C4;
+      --panel-bg:     rgba(15, 15, 15, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.12);
+
+      --term-bg:        #1A1A1A;
+      --term-chrome:    #2E2E2E;
+      --term-border:    rgba(255, 255, 255, 0.12);
+      --term-fg:        #FFFFFF;
+      --term-dim:       #A1A1A1;
+      --term-accent:    #9B8EE8;
+      --term-success:   #4ADE80;
+      --term-error:     #F87171;
+      --term-shadow:    0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 60px -20px rgba(155, 142, 232, 0.30), 0 8px 24px -12px rgba(0, 0, 0, 0.40);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      color: var(--fg);
+      background: var(--bg-page);
+      transition: background 240ms ease, color 240ms ease;
+    }
+
+    .stage {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 4rem 1.5rem 6rem;
+    }
+    .stage > div { width: 100%; max-width: 56rem; text-align: center; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(110, 92, 204, 0.08);
+      color: #6E5CCC;
+      border: 0.5px solid rgba(110, 92, 204, 0.15);
+      margin-bottom: 1.25rem;
+      letter-spacing: 0.01em;
+    }
+    body.night .eyebrow {
+      background: rgba(155, 142, 232, 0.12);
+      color: #9B8EE8;
+      border-color: rgba(155, 142, 232, 0.25);
+    }
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.08;
+      margin: 0 0 0.75rem;
+      background: linear-gradient(180deg, #0F0F0F 30%, #8A8A8A 100%);
+      -webkit-background-clip: text;
+              background-clip: text;
+      color: transparent;
+    }
+    body.night h1 {
+      background: linear-gradient(180deg, #FFFFFF 30%, #C4C4C4 100%);
+      -webkit-background-clip: text;
+              background-clip: text;
+    }
+    .lede {
+      max-width: 36rem;
+      margin: 0 auto 2rem;
+      font-size: 1.05rem;
+      line-height: 1.55;
+      color: var(--fg-dim);
+    }
+
+    /* ───────────────────────────────────────────────────────────────────
+       THE TEMPLATE
+       Copy these rules + the inline data-* attributes on .term to drop
+       this into your own page.
+       ─────────────────────────────────────────────────────────────────── */
+    .term {
+      max-width: 56rem;
+      margin: 0 auto;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 0.5px solid var(--term-border);
+      background: var(--term-bg);
+      box-shadow: var(--term-shadow);
+      text-align: left;
+      transition: background 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+    }
+    .term-chrome {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--term-chrome);
+      border-bottom: 0.5px solid var(--term-border);
+      transition: background 240ms ease, border-color 240ms ease;
+    }
+    .term-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .term-dot.r { background: #FF5F57; }
+    .term-dot.y { background: #FEBC2E; }
+    .term-dot.g { background: #28C840; }
+    .term-title {
+      margin-left: 10px;
+      font: 500 11px 'Geist Mono', 'SF Mono', monospace;
+      color: var(--term-dim);
+      letter-spacing: 0.02em;
+      flex: 1;
+      text-align: center;
+    }
+    .term-replay {
+      background: transparent;
+      border: 0.5px solid var(--term-border);
+      color: var(--term-dim);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font: 500 11px 'Geist Mono', monospace;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    .term-replay:hover {
+      background: var(--term-chrome);
+      color: var(--term-fg);
+      border-color: var(--term-dim);
+    }
+    .term-body {
+      padding: 20px 22px 24px;
+      font: 400 14px/1.7 'Geist Mono', 'SF Mono', 'Fira Code', monospace;
+      color: var(--term-fg);
+      min-height: 280px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .term-line {
+      display: block;
+      white-space: pre;
+    }
+    .term-line.command   { color: var(--term-fg); }
+    .term-line.comment   { color: var(--term-dim); font-style: italic; }
+    .term-line.success   { color: var(--term-success); }
+    .term-line.error     { color: var(--term-error); }
+    .term-line.accent    { color: var(--term-accent); }
+    .term-line .prompt   { color: var(--term-accent); user-select: none; }
+
+    .term-cursor {
+      display: inline-block;
+      width: 0.55em;
+      height: 1.1em;
+      background: var(--term-fg);
+      vertical-align: -2px;
+      margin-left: 1px;
+      animation: term-blink 1.05s steps(1) infinite;
+    }
+    @keyframes term-blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .term.paused .term-cursor { animation: none; opacity: 1; }
+
+    /* ───────────────────────────────────────────────────────────────────
+       PAGE CHROME (theme toggle, knobs) — dev-only, deletable
+       ─────────────────────────────────────────────────────────────────── */
+    .theme-toggle {
+      position: fixed; top: 1rem; right: 1rem; z-index: 3;
+      width: 42px; height: 42px;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      color: var(--fg);
+      font-size: 1.15rem; cursor: pointer;
+      transition: background 160ms ease, transform 160ms ease, color 240ms ease;
+    }
+    .theme-toggle:hover { transform: translateY(-1px); }
+
+    .knobs {
+      position: fixed; right: 1rem; bottom: 1rem; z-index: 2;
+      display: grid; gap: 0.45rem;
+      padding: 0.75rem 0.9rem;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 0.75rem;
+      backdrop-filter: blur(8px);
+      font-size: 0.78rem; color: var(--fg);
+      min-width: 240px;
+      transition: background 240ms ease, color 240ms ease, border-color 240ms ease;
+    }
+    .knobs label { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; }
+    .knobs input[type="range"] { width: 100%; grid-column: 1 / -1; }
+    .knobs .val { font-variant-numeric: tabular-nums; opacity: 0.7; min-width: 3em; text-align: right; }
+  </style>
+</head>
+<body>
+
+  <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle theme">🌙</button>
+
+  <main class="stage">
+    <div>
+      <span class="eyebrow">Code Terminal</span>
+      <h1>Watch it build.</h1>
+      <p class="lede">Typewriter terminal that replays a script line by line. Hover to pause, click replay to restart.</p>
+
+      <!-- ── The terminal ─────────────────────────────────────────── -->
+      <div
+        id="term"
+        class="term"
+        role="img"
+        aria-label="Animated terminal replay"
+        data-cps="55"
+        data-line-pause="220"
+      >
+        <div class="term-chrome">
+          <span class="term-dot r" aria-hidden="true"></span>
+          <span class="term-dot y" aria-hidden="true"></span>
+          <span class="term-dot g" aria-hidden="true"></span>
+          <span class="term-title">tw@totallywild — zsh</span>
+          <button class="term-replay" type="button" id="term-replay" aria-label="Replay">
+            <span aria-hidden="true">↻</span> replay
+          </button>
+        </div>
+        <pre class="term-body" id="term-body" aria-live="polite"></pre>
+      </div>
+    </div>
+  </main>
+
+  <div class="knobs" aria-label="Terminal controls">
+    <label>Speed (cps) <span class="val" id="v-cps">55</span>
+      <input id="k-cps" type="range" min="10" max="120" step="5" value="55" />
+    </label>
+    <label>Line pause (ms) <span class="val" id="v-pause">220</span>
+      <input id="k-pause" type="range" min="0" max="800" step="20" value="220" />
+    </label>
+  </div>
+
+  <script>
+  (() => {
+    // ──────────────────────────────────────────────────────────────────
+    // Theme toggle
+    // ──────────────────────────────────────────────────────────────────
+    const themeBtn = document.getElementById('theme-toggle');
+    function applyTheme(name) {
+      document.body.classList.toggle('night', name === 'night');
+      themeBtn.textContent = name === 'night' ? '☀️' : '🌙';
+      try { localStorage.setItem('code-terminal-theme', name); } catch (_) {}
+    }
+    let saved = null;
+    try { saved = localStorage.getItem('code-terminal-theme'); } catch (_) {}
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(saved || (prefersDark ? 'night' : 'day'));
+    themeBtn.addEventListener('click', () =>
+      applyTheme(document.body.classList.contains('night') ? 'day' : 'night')
+    );
+
+    // ──────────────────────────────────────────────────────────────────
+    // Typewriter
+    // ──────────────────────────────────────────────────────────────────
+    // Each line: { text, kind?, prompt?, after? }
+    // - kind:    'command' | 'comment' | 'success' | 'error' | 'accent' (default 'command')
+    // - prompt:  optional string rendered in iris before the typed text (e.g. '$ ')
+    // - after:   optional extra ms pause after this line finishes
+    const SCRIPT = [
+      { prompt: '$ ', text: 'tw run --project invoice-app',                     kind: 'command', after: 260 },
+      { text: '[Analysis] Analysing requirements...',                            kind: 'comment' },
+      { text: '  12 user stories identified, 4 personas, 2 integrations',       kind: 'comment', after: 140 },
+      { text: '[Architecture] Designing system...',                              kind: 'comment' },
+      { text: '  3 services, 8 endpoints, 2 databases',                          kind: 'comment', after: 200 },
+      { text: '[Engineer 1] Writing auth service... 14 files.',                  kind: 'accent' },
+      { text: '[Engineer 2] Writing invoice API... 18 files.',                   kind: 'accent' },
+      { text: '[Engineer 3] Writing frontend... 15 files, 4 pages.',             kind: 'accent', after: 200 },
+      { text: '[Review] 3 reviews completed. All checks passed.',                kind: 'success' },
+      { text: '[Testing] 94 tests passed, 0 failed. Coverage 87%.',              kind: 'success' },
+      { text: '[Security] OWASP top-10 scan clean. No vulnerabilities.',         kind: 'success', after: 220 },
+      { text: '[Deploy] Live at invoice-app.totallywild.ai',                     kind: 'success' },
+    ];
+
+    const term = document.getElementById('term');
+    const body = document.getElementById('term-body');
+    const replay = document.getElementById('term-replay');
+
+    // Live-tunable cfg via data-attributes (reset on theme toggle, knob change)
+    const getCfg = () => ({
+      cps:       Math.max(1, +term.dataset.cps       || 55),
+      linePause: Math.max(0, +term.dataset.linePause || 220),
+    });
+
+    let cursorEl = null;
+    let cancelled = false;
+    let paused = false;
+    let runId = 0;
+
+    const sleep = (ms) =>
+      new Promise((res) => {
+        const tick = () => {
+          if (cancelled) return res();
+          if (paused) return setTimeout(tick, 60);
+          setTimeout(res, ms);
+        };
+        tick();
+      });
+
+    function makeLine(line) {
+      const span = document.createElement('span');
+      span.className = `term-line ${line.kind || 'command'}`;
+      if (line.prompt) {
+        const p = document.createElement('span');
+        p.className = 'prompt';
+        p.textContent = line.prompt;
+        span.appendChild(p);
+      }
+      const textNode = document.createTextNode('');
+      span.appendChild(textNode);
+      body.appendChild(span);
+      body.appendChild(document.createTextNode('\n'));
+      return textNode;
+    }
+
+    function placeCursor(target) {
+      if (cursorEl && cursorEl.parentNode) cursorEl.parentNode.removeChild(cursorEl);
+      cursorEl = document.createElement('span');
+      cursorEl.className = 'term-cursor';
+      target.parentNode.appendChild(cursorEl);
+    }
+
+    async function typeLine(line) {
+      const node = makeLine(line);
+      placeCursor(node);
+      const text = line.text || '';
+      const cfg = getCfg();
+      const delay = 1000 / cfg.cps;
+      for (let i = 0; i < text.length; i++) {
+        if (cancelled) return;
+        node.data += text[i];
+        // Re-read cfg occasionally so live speed changes feel responsive
+        await sleep(delay);
+      }
+    }
+
+    async function run(idLocal) {
+      cancelled = false;
+      paused = false;
+      body.textContent = '';
+      term.classList.remove('paused');
+
+      for (const line of SCRIPT) {
+        if (cancelled || idLocal !== runId) return;
+        await typeLine(line);
+        await sleep(getCfg().linePause + (line.after || 0));
+      }
+
+      // Final blinking cursor on the empty next line
+      const finalLine = document.createElement('span');
+      finalLine.className = 'term-line command';
+      const p = document.createElement('span');
+      p.className = 'prompt';
+      p.textContent = '$ ';
+      finalLine.appendChild(p);
+      const t = document.createTextNode('');
+      finalLine.appendChild(t);
+      body.appendChild(finalLine);
+      placeCursor(t);
+    }
+
+    function start() {
+      cancelled = true;
+      runId++;
+      const id = runId;
+      requestAnimationFrame(() => {
+        cancelled = false;
+        run(id);
+      });
+    }
+
+    // Pause on hover
+    term.addEventListener('pointerenter', () => {
+      paused = true;
+      term.classList.add('paused');
+    });
+    term.addEventListener('pointerleave', () => {
+      paused = false;
+      term.classList.remove('paused');
+    });
+
+    // Replay
+    replay.addEventListener('click', start);
+
+    // Knobs — write to data-* on the .term element so the typewriter reads
+    // them live each tick. Delete this block for production.
+    const bind = (id, prop, fmt) => {
+      const el = document.getElementById('k-' + id);
+      const val = document.getElementById('v-' + id);
+      const set = (v) => {
+        term.dataset[prop] = v;
+        val.textContent = fmt(+v);
+      };
+      el.addEventListener('input', () => set(el.value));
+      set(el.value);
+    };
+    bind('cps',   'cps',       v => v.toString());
+    bind('pause', 'linePause', v => v.toString());
+
+    // Kick off when the terminal is in view (so first paint isn't mid-run
+    // if the page is long). Falls back to immediate start.
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          io.disconnect();
+          start();
+        }
+      }, { threshold: 0.3 });
+      io.observe(term);
+    } else {
+      start();
+    }
+  })();
+  </script>
+</body>
+</html>
